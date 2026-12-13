@@ -20,6 +20,7 @@ import { ResultsView } from "@/components/quiz/results-view";
 import { useQuizAttempt } from "@/components/quiz/use-quiz-attempt";
 import { GuestQuizPreview } from "@/components/quiz/guest-preview";
 import { useGuest } from "@/hooks/use-guest";
+import { getPublicQuizSamples } from "@/lib/discovery-seo";
 import { GUEST_LIMITS } from "@/lib/guest";
 import { recordGuestTopicSession } from "@/lib/guest-activity";
 import { supabase } from "@/integrations/supabase/client";
@@ -28,7 +29,7 @@ import type { Option, Question } from "@/components/quiz/types";
 export const Route = createFileRoute("/quizzes/$quizId")({
   loader: async ({ params, context: { queryClient } }) => {
     // Concurrently fetch quiz, questions, and options on link hover/intent for instant transitions
-    const [quiz, questions] = await Promise.all([
+    const [quiz, questions, options] = await Promise.all([
       queryClient.ensureQueryData({
         queryKey: ["public-quiz", params.quizId],
         queryFn: async () => {
@@ -55,16 +56,20 @@ export const Route = createFileRoute("/quizzes/$quizId")({
           return (data ?? []) as Question[];
         },
       }),
-      queryClient.prefetchQuery({
+      queryClient.ensureQueryData({
         queryKey: ["public-quiz-options", params.quizId],
         queryFn: async () => {
           const { data, error } = await supabase.rpc("get_quiz_options", { _quiz_id: params.quizId });
           if (error) throw error;
           return (data ?? []) as Option[];
         },
-      }),
+      }).catch((): Option[] => []),
     ]);
-    return { quiz, hasQuestions: questions.length > 0 };
+    return {
+      quiz,
+      hasQuestions: questions.length > 0,
+      samples: getPublicQuizSamples(quiz.is_public === true, questions, options),
+    };
   },
   head: ({ loaderData, params }) => {
     const quiz = loaderData?.quiz;
@@ -156,6 +161,7 @@ export const Route = createFileRoute("/quizzes/$quizId")({
 
 function QuizPage() {
   const { quizId } = Route.useParams();
+  const { samples } = Route.useLoaderData();
   const { isGuest, startGuestMode } = useGuest();
   const {
     user,
@@ -316,6 +322,31 @@ function QuizPage() {
                 </>
               )}
             </header>
+
+            {samples.length > 0 && (
+              <section className="mt-6 space-y-4 rounded-xl border border-border bg-card p-5 sm:p-6">
+                <h2 className="font-display text-xl text-foreground">Sample practice questions</h2>
+                <ol className="list-decimal space-y-5 pl-5 text-foreground">
+                  {samples.map((sample) => (
+                    <li key={sample.id} className="pl-1">
+                      {sample.passage && (
+                        <p className="mb-2 whitespace-pre-wrap text-sm text-muted-foreground">{sample.passage}</p>
+                      )}
+                      <p className="whitespace-pre-wrap font-medium">{sample.prompt}</p>
+                      <ul className="mt-2 list-disc space-y-1 pl-5 text-sm text-muted-foreground">
+                        {sample.choices.map((choice, index) => <li key={index}>{choice}</li>)}
+                      </ul>
+                      {sample.explanation && (
+                        <details className="mt-2 text-sm">
+                          <summary className="cursor-pointer font-medium">Show explanation</summary>
+                          <p className="mt-2 whitespace-pre-wrap text-muted-foreground">{sample.explanation}</p>
+                        </details>
+                      )}
+                    </li>
+                  ))}
+                </ol>
+              </section>
+            )}
 
             {(myAttemptsQ.data ?? []).filter((a) => a.submitted_at).length > 0 && (
               <section className="mt-8">

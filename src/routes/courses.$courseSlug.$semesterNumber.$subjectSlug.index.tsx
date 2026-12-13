@@ -269,10 +269,12 @@ export const Route = createFileRoute("/courses/$courseSlug/$semesterNumber/$subj
         ? ` (${cleanCode})`
         : "";
     const title = cleanSubjTitle
-      ? `${cleanSubjTitle}${codeSuffix} Notes & Past Papers · XRounder`
+      ? params.courseSlug === "bca"
+        ? `${cleanSubjTitle}${codeSuffix} Notes & PYQs | MJPRU BCA · XRounder`
+        : `${cleanSubjTitle}${codeSuffix} Notes & Past Papers · XRounder`
       : "Subject · XRounder";
     const description = cleanSubjTitle
-      ? `Study ${cleanSubjTitle}${codeSuffix} for ${course?.title?.trim() ?? "Degree"} Semester ${params.semesterNumber}. Exam-ready unit notes, past papers, and MCQs.`
+      ? `Study ${cleanSubjTitle}${codeSuffix} for ${params.courseSlug === "bca" ? "MJPRU BCA" : (course?.title?.trim() ?? "Degree")} Semester ${params.semesterNumber}. Exam-ready unit notes, past papers, and MCQs.`
       : "Syllabus-aligned subject notes and learning resources on XRounder.";
     const url = `https://www.xrounder.in/courses/${params.courseSlug}/${params.semesterNumber}/${params.subjectSlug}`;
 

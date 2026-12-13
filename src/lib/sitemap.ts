@@ -1,6 +1,8 @@
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 import type { Database } from "@/integrations/supabase/types";
 
+import { getCanonicalUnitForNote } from "./discovery-seo";
+
 export const SITEMAP_BASE_URL = "https://www.xrounder.in";
 
 export interface SitemapEntry {
@@ -235,6 +237,8 @@ export async function fetchAllSitemapEntries(supabase: SupabaseClient<Database>)
 
   for (const n of notes ?? []) {
     if (!n.id) continue;
+    const canonicalUnit = getCanonicalUnitForNote(n.id);
+    if (canonicalUnit && pathSet.has(canonicalUnit)) continue;
     const notePath = `/notes/${n.id}`;
     if (!pathSet.has(notePath)) {
       pathSet.add(notePath);

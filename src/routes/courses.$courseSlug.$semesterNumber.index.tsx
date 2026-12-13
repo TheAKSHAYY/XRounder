@@ -138,7 +138,9 @@ export const Route = createFileRoute("/courses/$courseSlug/$semesterNumber/")({
     const semLabel = semTitle && !hasDuplicateSem ? ` — ${semTitle}` : "";
 
     const title = course
-      ? `${course.title} Semester ${semNum}${semLabel} Subjects & Notes · XRounder`
+      ? params.courseSlug === "bca"
+        ? `MJPRU BCA Semester ${semNum}: Subjects, Syllabus & Notes · XRounder`
+        : `${course.title} Semester ${semNum}${semLabel} Subjects & Notes · XRounder`
       : `Semester ${semNum} · XRounder`;
     const description = sem?.description
       ? sem.description

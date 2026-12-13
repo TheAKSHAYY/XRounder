@@ -23,6 +23,7 @@ import { SiteHeader } from "@/components/layout/site-header";
 import { SiteFooter } from "@/components/layout/site-footer";
 import { EducationalContentRenderer } from "@/components/content/educational-content-renderer";
 import { NoteReadingProgress } from "@/components/notes/note-reading-progress";
+import { getCanonicalUnitForNote } from "@/lib/discovery-seo";
 import { recordGuestNoteVisit } from "@/lib/guest-activity";
 
 type NoteHierarchy = {
@@ -249,6 +250,8 @@ export const Route = createFileRoute("/notes/$noteId")({
     const note = loaderData;
     const hier = note?.hierarchy;
     const url = `https://www.xrounder.in/notes/${params.noteId}`;
+    const canonicalUnit = note ? getCanonicalUnitForNote(note.id) : undefined;
+    const canonicalUrl = canonicalUnit ? `https://www.xrounder.in${canonicalUnit}` : url;
 
     const rawNoteTitle = note?.title?.trim() || "";
     const rawSubjTitle = hier?.subjectTitle?.trim() || "";
@@ -354,7 +357,7 @@ export const Route = createFileRoute("/notes/$noteId")({
         { name: "twitter:description", content: description },
         { name: "twitter:image", content: "https://www.xrounder.in/xrounder-share.jpg" },
       ],
-      links: [{ rel: "canonical", href: url }],
+      links: [{ rel: "canonical", href: canonicalUrl }],
       scripts: [
         {
           type: "application/ld+json",

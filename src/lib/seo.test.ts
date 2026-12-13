@@ -133,6 +133,30 @@ describe("Sitemap Reliability & Outage Fallback Logic", () => {
     ]);
   });
 
+  it("omits a verified duplicate note only if its canonical unit is in the sitemap", async () => {
+    const duplicate = "ebcb63b7-0e30-40e0-9398-460c86382876";
+    const target = "/courses/bca/4/bca-202n-programming-in-python/1";
+
+    for (const publishUnit of [true, false]) {
+      const rows: Record<string, object[]> = {
+        courses: [{ id: "bca", slug: "bca" }],
+        semesters: [{ id: "four", course_id: "bca", number: 4 }],
+        subjects: [{ id: "python", semester_id: "four", slug: "bca-202n-programming-in-python" }],
+        units: publishUnit ? [{ id: "one", subject_id: "python", number: 1 }] : [],
+        notes: [{ id: duplicate }, { id: "unique" }],
+      };
+      const client = createClient<Database>("https://example.test", "test-key", {
+        global: {
+          fetch: async (input) => Response.json(rows[new URL(input instanceof Request ? input.url : input).pathname.split("/").at(-1) ?? ""] ?? []),
+        },
+      });
+      const paths = (await fetchAllSitemapEntries(client)).map(({ path }) => path);
+      expect(paths.includes(target)).toBe(publishUnit);
+      expect(paths.includes(`/notes/${duplicate}`)).toBe(!publishUnit);
+      expect(paths).toContain("/notes/unique");
+    }
+  });
+
   it("returns 503 with Retry-After on cold boot when database is unreachable", async () => {
     // Mock failing client
     const failingClient = {
